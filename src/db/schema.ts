@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -123,10 +124,38 @@ export const spareParts = assetsSchema.table('spare_parts', {
     .defaultNow(),
 });
 
+/** RF-09: technical documents of an asset. The file lives in S3 (or local disk in development). */
+export const assetDocuments = assetsSchema.table(
+  'asset_documents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => assets.id),
+    title: varchar('title', { length: 150 }).notNull(),
+    fileName: varchar('file_name', { length: 200 }).notNull(),
+    contentType: varchar('content_type', { length: 100 }).notNull(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    storageKey: varchar('storage_key', { length: 300 }).notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    deactivationReason: text('deactivation_reason'),
+    version: integer('version').notNull().default(1),
+    uploadedBy: varchar('uploaded_by', { length: 100 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index('asset_documents_asset_idx').on(table.assetId)],
+);
+
 export const catalogEntity = assetsSchema.enum('catalog_entity', [
   'SITE',
   'ASSET_SITES',
   'SPARE_PART',
+  'DOCUMENT',
 ]);
 
 /** Append-only history for sites, spare parts, documents and asset-site links. */
@@ -156,5 +185,6 @@ export const catalogHistory = assetsSchema.table(
 export type AssetRow = typeof assets.$inferSelect;
 export type SiteRow = typeof sites.$inferSelect;
 export type SparePartRow = typeof spareParts.$inferSelect;
+export type DocumentRow = typeof assetDocuments.$inferSelect;
 export type CatalogEntity = (typeof catalogEntity.enumValues)[number];
 export type AssetStatus = (typeof assetStatus.enumValues)[number];

@@ -11,6 +11,12 @@ import { ProblemFilter } from './common/problem.js';
 import { RequestIdMiddleware, RolesGuard } from './common/request-context.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import {
+  DOCUMENT_STORAGE,
+  documentStorageFromEnv,
+} from './documents/document-storage.js';
+import { DocumentsController } from './documents/documents.controller.js';
+import { DocumentsService } from './documents/documents.service.js';
 import { SparePartsController } from './spare-parts/spare-parts.controller.js';
 import { SparePartsService } from './spare-parts/spare-parts.service.js';
 import { SitesController } from './sites/sites.controller.js';
@@ -23,11 +29,14 @@ import { SitesService } from './sites/sites.service.js';
     AssetsController,
     SitesController,
     SparePartsController,
+    DocumentsController,
   ],
   providers: [
     AssetsService,
     SitesService,
     SparePartsService,
+    DocumentsService,
+    { provide: DOCUMENT_STORAGE, useFactory: documentStorageFromEnv },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_FILTER, useClass: ProblemFilter },
     {
