@@ -19,6 +19,7 @@ import { DocumentsController } from './documents/documents.controller.js';
 import { DocumentsService } from './documents/documents.service.js';
 import { SparePartsController } from './spare-parts/spare-parts.controller.js';
 import { SparePartsService } from './spare-parts/spare-parts.service.js';
+import { AuditController } from './audit/audit.controller.js';
 import { InternalController } from './internal/internal.controller.js';
 import { SitesController } from './sites/sites.controller.js';
 import { SitesService } from './sites/sites.service.js';
@@ -32,6 +33,7 @@ import { SitesService } from './sites/sites.service.js';
     SparePartsController,
     DocumentsController,
     InternalController,
+    AuditController,
   ],
   providers: [
     AssetsService,
