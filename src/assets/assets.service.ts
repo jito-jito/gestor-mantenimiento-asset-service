@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, ilike, or, type SQL } from 'drizzle-orm';
+import {
+  isUniqueViolation,
+  likeTerm,
+  type Page,
+} from '../common/db-helpers.js';
 import type { Actor } from '../common/request-context.js';
 import { ProblemException } from '../common/problem.js';
 import { DATABASE, type Database } from '../db/database.module.js';
@@ -9,13 +14,6 @@ import type {
   ListAssetsQuery,
   UpdateAssetDto,
 } from './assets.dto.js';
-
-export interface Page<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
 
 /** RF-01: assets. Every change and its history row are committed in one transaction. */
 @Injectable()
@@ -28,7 +26,7 @@ export class AssetsService {
       filters.push(eq(assets.isActive, true));
     }
     if (query.q) {
-      const term = `%${query.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+      const term = likeTerm(query.q);
       filters.push(
         or(
           ilike(assets.assetCode, term),
@@ -184,15 +182,4 @@ export class AssetsService {
       .where(eq(assetHistory.assetId, id))
       .orderBy(assetHistory.occurredAt);
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  let current: unknown = error;
-  for (let depth = 0; current && depth < 3; depth++) {
-    if ((current as { code?: string }).code === '23505') {
-      return true;
-    }
-    current = (current as { cause?: unknown }).cause;
-  }
-  return false;
 }

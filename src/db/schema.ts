@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -70,5 +71,69 @@ export const assetHistory = assetsSchema.table(
   ],
 );
 
+/** RF-10: sites (work places). An asset can be linked to one or more sites. */
+export const sites = assetsSchema.table('sites', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  siteCode: varchar('site_code', { length: 30 }).notNull().unique(),
+  name: varchar('name', { length: 120 }).notNull(),
+  address: varchar('address', { length: 200 }),
+  isActive: boolean('is_active').notNull().default(true),
+  deactivationReason: text('deactivation_reason'),
+  version: integer('version').notNull().default(1),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const assetSites = assetsSchema.table(
+  'asset_sites',
+  {
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => assets.id),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => sites.id),
+    linkedAt: timestamp('linked_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.assetId, table.siteId] })],
+);
+
+export const catalogEntity = assetsSchema.enum('catalog_entity', [
+  'SITE',
+  'ASSET_SITES',
+]);
+
+/** Append-only history for sites, spare parts, documents and asset-site links. */
+export const catalogHistory = assetsSchema.table(
+  'catalog_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    entity: catalogEntity('entity').notNull(),
+    entityId: uuid('entity_id').notNull(),
+    operation: historyOperation('operation').notNull(),
+    changeData: jsonb('change_data').notNull(),
+    actorId: varchar('actor_id', { length: 100 }).notNull(),
+    requestId: varchar('request_id', { length: 100 }),
+    occurredAt: timestamp('occurred_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => [
+    index('catalog_history_entity_idx').on(
+      table.entity,
+      table.entityId,
+      table.occurredAt,
+    ),
+  ],
+);
+
 export type AssetRow = typeof assets.$inferSelect;
+export type SiteRow = typeof sites.$inferSelect;
+export type CatalogEntity = (typeof catalogEntity.enumValues)[number];
 export type AssetStatus = (typeof assetStatus.enumValues)[number];
