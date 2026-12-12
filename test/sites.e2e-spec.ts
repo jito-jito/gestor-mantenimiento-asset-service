@@ -88,6 +88,15 @@ describe('Asset Service /v1/sites and asset links (RF-10)', () => {
     expect(
       (await api().get(`/v1/sites/${a.id}`).set(TECH)).body.assetCount,
     ).toBe(1);
+    for (const site of [a, b]) {
+      const assetsHere = await api()
+        .get(`/v1/sites/${site.id}/assets`)
+        .set(TECH)
+        .expect(200);
+      expect(assetsHere.body).toEqual([
+        expect.objectContaining({ assetCode: 'ACT-0100', name: 'Torno CNC' }),
+      ]);
+    }
 
     await api()
       .put(`/v1/assets/${asset.id}/sites`)

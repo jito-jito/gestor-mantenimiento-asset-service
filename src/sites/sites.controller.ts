@@ -37,6 +37,13 @@ export class SitesController {
     return this.sites.get(id);
   }
 
+  /** DEF-08: active assets installed at a site (CP-58: each site lists its assets). */
+  @Get('sites/:id/assets')
+  @Roles('ADMIN', 'TECHNICIAN', 'AUDITOR')
+  assetsOfSite(@Param('id', ParseUUIDPipe) id: string) {
+    return this.sites.assetsOfSite(id);
+  }
+
   @Post('sites')
   @Roles('ADMIN')
   create(

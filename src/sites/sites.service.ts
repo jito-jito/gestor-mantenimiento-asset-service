@@ -53,6 +53,21 @@ export class SitesService {
     return { ...row, assetCount };
   }
 
+  async assetsOfSite(id: string) {
+    await this.get(id);
+    return this.db
+      .select({
+        id: assets.id,
+        assetCode: assets.assetCode,
+        name: assets.name,
+        status: assets.status,
+      })
+      .from(assetSites)
+      .innerJoin(assets, eq(assets.id, assetSites.assetId))
+      .where(and(eq(assetSites.siteId, id), eq(assets.isActive, true)))
+      .orderBy(assets.assetCode);
+  }
+
   async create(dto: CreateSiteDto, actor: Actor, requestId: string) {
     try {
       return await this.db.transaction(async (tx) => {
