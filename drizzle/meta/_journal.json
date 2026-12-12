@@ -15,6 +15,13 @@
       "when": 1797092077045,
       "tag": "0001_sites",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797092223158,
+      "tag": "0002_spare_parts",
+      "breakpoints": true
     }
   ]
 }

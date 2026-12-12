@@ -104,9 +104,29 @@ export const assetSites = assetsSchema.table(
   (table) => [primaryKey({ columns: [table.assetId, table.siteId] })],
 );
 
+/** RF-08: spare parts and supplies, with stock and minimum stock. */
+export const spareParts = assetsSchema.table('spare_parts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  partCode: varchar('part_code', { length: 30 }).notNull().unique(),
+  name: varchar('name', { length: 120 }).notNull(),
+  unit: varchar('unit', { length: 20 }).notNull().default('unidad'),
+  stock: integer('stock').notNull().default(0),
+  minStock: integer('min_stock').notNull().default(0),
+  isActive: boolean('is_active').notNull().default(true),
+  deactivationReason: text('deactivation_reason'),
+  version: integer('version').notNull().default(1),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export const catalogEntity = assetsSchema.enum('catalog_entity', [
   'SITE',
   'ASSET_SITES',
+  'SPARE_PART',
 ]);
 
 /** Append-only history for sites, spare parts, documents and asset-site links. */
@@ -135,5 +155,6 @@ export const catalogHistory = assetsSchema.table(
 
 export type AssetRow = typeof assets.$inferSelect;
 export type SiteRow = typeof sites.$inferSelect;
+export type SparePartRow = typeof spareParts.$inferSelect;
 export type CatalogEntity = (typeof catalogEntity.enumValues)[number];
 export type AssetStatus = (typeof assetStatus.enumValues)[number];
