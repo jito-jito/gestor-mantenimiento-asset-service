@@ -13,6 +13,8 @@ COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
+# RF-09 without S3 (local Docker): documents go to /app/data, mounted as a volume.
+RUN mkdir -p /app/data/documents && chown -R node:node /app/data
 USER node
 EXPOSE 3001
 HEALTHCHECK CMD wget -qO- http://localhost:${PORT:-3001}/health/live || exit 1
