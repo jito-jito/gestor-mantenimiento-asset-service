@@ -17,9 +17,17 @@ Health checks: `GET /health/live` y `GET /health/ready` (verifica la base).
 
 ## Estado
 
-- RF-01 activos: `GET/POST /v1/assets`, `GET/PUT/DELETE /v1/assets/{id}` (DELETE = baja lógica con motivo), `GET /v1/assets/{id}/history`.
-- Historial en la misma transacción, bloqueo optimista con `version`, permisos por rol.
-- RF-08, RF-09 y RF-10: pendientes.
+| RF | Endpoints |
+| --- | --- |
+| RF-01 activos | `GET/POST /v1/assets`, `GET/PUT/DELETE /v1/assets/{id}` (DELETE = baja lógica con motivo), `GET /v1/assets/{id}/history` |
+| RF-10 sitios | `GET/POST /v1/sites`, `GET/PUT/DELETE /v1/sites/{id}`, `GET/PUT /v1/assets/{id}/sites` (reemplaza los sitios del activo) |
+| RF-08 repuestos | `GET/POST /v1/spare-parts` (`?belowMinimum=true` = en o bajo el stock mínimo), `GET/PUT/DELETE /v1/spare-parts/{id}` |
+| RF-09 documentos | `GET/POST /v1/assets/{id}/documents` (multipart: `title` + `file`; PDF, PNG, JPG, TXT, DOCX o XLSX hasta 8 MB), `GET/PUT/DELETE /v1/assets/{id}/documents/{docId}`, `GET …/{docId}/content` (descarga) |
+| Auditoría | `GET /v1/audit/assets` (`?entity=ASSET|SITE|ASSET_SITES|SPARE_PART|DOCUMENT&entityId=`), ADMIN y AUDITOR |
+| Interno | `GET /internal/v1/assets/{id}` para Maintenance, con `X-Internal-Key` |
+
+- Cada cambio escribe su historial en la misma transacción (`asset_history` o `catalog_history`), con bloqueo optimista (`version`) y bajas lógicas con motivo.
+- Archivos de RF-09: bucket S3 privado con `DOCUMENTS_BUCKET` (credenciales del rol de la instancia); sin esa variable, carpeta local `DOCUMENTS_DIR`. Si el almacenamiento falla, responde 503 y no crea el documento.
 
 ## Seguridad
 
