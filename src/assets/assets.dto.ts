@@ -79,6 +79,11 @@ export class ListAssetsQuery {
   @IsBoolean()
   includeInactive?: boolean;
 
+  /** CP-22: filter by operational status. */
+  @IsOptional()
+  @IsIn(STATUSES)
+  status?: AssetStatus;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()

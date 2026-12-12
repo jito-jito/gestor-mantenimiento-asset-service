@@ -42,14 +42,11 @@ describe('Asset Service /v1/assets (e2e, PostgreSQL in memory)', () => {
   });
 
   const createCompressor = () =>
-    request(app.getHttpServer())
-      .post('/v1/assets')
-      .set(ADMIN)
-      .send({
-        assetCode: 'ACT-0001',
-        name: 'Compresor de aire',
-        model: 'GA 37',
-      });
+    request(app.getHttpServer()).post('/v1/assets').set(ADMIN).send({
+      assetCode: 'ACT-0001',
+      name: 'Compresor de aire',
+      model: 'GA 37',
+    });
 
   it('lets an admin create an asset and records its history', async () => {
     const created = await createCompressor().expect(201);
@@ -79,6 +76,31 @@ describe('Asset Service /v1/assets (e2e, PostgreSQL in memory)', () => {
       .expect(200);
     expect(page.body).toMatchObject({ total: 1, limit: 50, offset: 0 });
     expect(page.body.items[0].assetCode).toBe('ACT-0001');
+  });
+
+  it('filters the list by status (CP-22)', async () => {
+    await createCompressor().expect(201);
+    await request(app.getHttpServer())
+      .post('/v1/assets')
+      .set(ADMIN)
+      .send({
+        assetCode: 'ACT-0002',
+        name: 'Caldera',
+        model: 'B-200',
+        status: 'UNDER_MAINTENANCE',
+      })
+      .expect(201);
+    const page = await request(app.getHttpServer())
+      .get('/v1/assets?status=UNDER_MAINTENANCE')
+      .set(TECH)
+      .expect(200);
+    expect(
+      page.body.items.map((a: { assetCode: string }) => a.assetCode),
+    ).toEqual(['ACT-0002']);
+    await request(app.getHttpServer())
+      .get('/v1/assets?status=BROKEN')
+      .set(TECH)
+      .expect(400);
   });
 
   it('forbids technicians from creating assets (RBAC)', async () => {

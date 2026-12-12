@@ -25,6 +25,9 @@ export class AssetsService {
     if (!query.includeInactive) {
       filters.push(eq(assets.isActive, true));
     }
+    if (query.status) {
+      filters.push(eq(assets.status, query.status));
+    }
     if (query.q) {
       const term = likeTerm(query.q);
       filters.push(
