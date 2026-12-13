@@ -27,7 +27,7 @@ Health checks: `GET /health/live` y `GET /health/ready` (verifica la base).
 | Interno | `GET /internal/v1/assets/{id}` para Maintenance, con `X-Internal-Key` |
 
 - Cada cambio escribe su historial en la misma transacción (`asset_history` o `catalog_history`), con bloqueo optimista (`version`) y bajas lógicas con motivo.
-- Archivos de RF-09: bucket S3 privado con `DOCUMENTS_BUCKET` (credenciales del rol de la instancia); sin esa variable, carpeta local `DOCUMENTS_DIR`. Si el almacenamiento falla, responde 503 y no crea el documento.
+- Archivos de RF-09: bucket S3 privado con `DOCUMENTS_BUCKET` (credenciales del rol de la instancia); sin esa variable, carpeta local `DOCUMENTS_DIR`. Si el almacenamiento falla, responde 503 y no crea el documento. El tipo que declara el navegador no basta: la extensión debe coincidir y los primeros bytes deben ser los del formato (DOCX y XLSX son ZIP con carpeta `word/` o `xl/`; un TXT debe ser texto UTF-8); si no, 422.
 
 ## Seguridad
 

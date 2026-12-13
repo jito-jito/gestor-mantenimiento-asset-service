@@ -22,6 +22,63 @@ export const ALLOWED_TYPES: Record<string, string> = {
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
 };
 
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const JPEG = Buffer.from([0xff, 0xd8, 0xff]);
+const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+
+/**
+ * The type the browser declares is not proof (H08): a renamed executable arrives as
+ * "application/pdf". The extension must match the declared type and the first bytes must be
+ * those of that format (DOCX and XLSX are ZIP files with a word/ or xl/ folder; a TXT must
+ * be UTF-8 text). Returns why the file does not match, or undefined when it does.
+ */
+export function contentMismatch(file: UploadedFile): string | undefined {
+  const expected = ALLOWED_TYPES[file.mimetype];
+  const ext = file.originalname.toLowerCase().split('.').pop() ?? '';
+  const extOk = ext === expected || (expected === 'jpg' && ext === 'jpeg');
+  if (!extOk) {
+    return `La extensión .${ext} no corresponde a un archivo ${expected.toUpperCase()}.`;
+  }
+  const b = file.buffer;
+  const head = (sig: Buffer) => b.subarray(0, sig.length).equals(sig);
+  let ok: boolean;
+  switch (expected) {
+    case 'pdf':
+      ok = b.subarray(0, 5).toString('latin1') === '%PDF-';
+      break;
+    case 'png':
+      ok = head(PNG);
+      break;
+    case 'jpg':
+      ok = head(JPEG);
+      break;
+    case 'docx':
+      ok = head(ZIP) && b.includes('word/');
+      break;
+    case 'xlsx':
+      ok = head(ZIP) && b.includes('xl/');
+      break;
+    case 'txt':
+      ok = isUtf8Text(b);
+      break;
+    default:
+      ok = false;
+  }
+  return ok
+    ? undefined
+    : `El archivo no tiene el formato de un ${expected.toUpperCase()}.`;
+}
+
+function isUtf8Text(b: Buffer): boolean {
+  if (b.includes(0)) return false;
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(b);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface UploadedFile {
   originalname: string;
   mimetype: string;
@@ -103,6 +160,14 @@ export class DocumentsService {
     }
     if (file.size > MAX_DOCUMENT_BYTES) {
       throw new ProblemException(422, 'El archivo supera los 8 MB');
+    }
+    const mismatch = contentMismatch(file);
+    if (mismatch) {
+      throw new ProblemException(
+        422,
+        'El contenido del archivo no corresponde a su tipo',
+        mismatch,
+      );
     }
     await this.requireAsset(assetId, true);
     const id = randomUUID();
