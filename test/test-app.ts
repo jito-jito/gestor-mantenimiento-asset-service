@@ -24,6 +24,7 @@ export const AUDITOR = { 'X-Demo-Role': 'AUDITOR', 'X-Demo-User': 'auditor-1' };
 export async function startTestApp(): Promise<{
   app: INestApplication<App>;
   storage: MemoryDocumentStorage;
+  db: ReturnType<typeof drizzle<typeof schema>>;
   close: () => Promise<void>;
 }> {
   const storage = new MemoryDocumentStorage();
@@ -43,6 +44,7 @@ export async function startTestApp(): Promise<{
   return {
     app,
     storage,
+    db,
     close: async () => {
       await app.close();
       await client.close();
